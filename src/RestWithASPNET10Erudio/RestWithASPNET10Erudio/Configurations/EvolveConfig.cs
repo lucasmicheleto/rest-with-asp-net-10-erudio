@@ -23,6 +23,8 @@ namespace RestWithASPNET10Erudio.Configurations
                         "Connection string 'MSSQLServerSQLConnectionString' not found.");
                 }
 
+                Console.WriteLine(connectionString);
+
                 try
                 {
                     ExecuteMigrations(connectionString);

@@ -82,11 +82,22 @@ jobs:
           docker exec sqlserver_test bash -c '
             SQLCMD=$(find /opt -name sqlcmd 2>/dev/null | head -1)
 
+            echo "Using sqlcmd: $SQLCMD"
+
             $SQLCMD \
               -S localhost \
               -U sa \
               -P "'"${{ secrets.SQL_SA_PASSWORD }}"'" \
-              -Q "IF DB_ID(''asp_net_10_erudio'') IS NULL CREATE DATABASE [asp_net_10_erudio]" \
+              -Q "CREATE DATABASE asp_net_10_erudio" \
+              -C || true
+
+            echo "=== Databases ==="
+
+            $SQLCMD \
+              -S localhost \
+              -U sa \
+              -P "'"${{ secrets.SQL_SA_PASSWORD }}"'" \
+              -Q "SELECT name FROM sys.databases" \
               -C
           '
 
