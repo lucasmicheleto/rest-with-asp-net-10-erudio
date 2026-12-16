@@ -118,5 +118,5 @@ jobs:
           dotnet test RestWithASPNET10Erudio.sln \
             --configuration Release \
             --no-build \
-            --logger "console;verbosity"
+            --logger "console;verbosity=detailed"
         working-directory: src/RestWithASPNET10Erudio
