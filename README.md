@@ -2,6 +2,8 @@
 
 This repository contains the active API project in `28_ShieldingOurAPIWithTests/RestWithASPNET10Erudio`.
 
+[![Continuous Integration, Delivery and Deployment with GitHub Actions in a .NET 10 Project](https://github.com/lucasmicheleto/rest-with-asp-net-10-erudio/actions/workflows/continuos-deployment.yml/badge.svg)](https://github.com/lucasmicheleto/rest-with-asp-net-10-erudio/actions/workflows/continuos-deployment.yml)
+
 ## Features
 
 - Versioned REST endpoints for people and books, with CRUD operations and pagination.
