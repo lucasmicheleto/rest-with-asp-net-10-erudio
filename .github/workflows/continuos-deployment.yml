@@ -156,11 +156,18 @@ jobs:
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
         run: |
-          IMAGE="${DOCKER_USERNAME}/rest-with-asp-net-10-erudio"
+          IMAGE="${DOCKER_USERNAME}/rest-with-aspnet-10-erudio"
 
-          docker image inspect "${IMAGE}:latest" >/dev/null
+          echo "=== Checking Docker Image ==="
+          docker image inspect "${IMAGE}:latest"
 
+          echo "=== Tagging Docker Image ==="
           docker tag "${IMAGE}:latest" "${IMAGE}:${GITHUB_RUN_ID}"
 
+          echo "=== Pushing Latest Image ==="
           docker push "${IMAGE}:latest"
+
+          echo "=== Pushing Versioned Image ==="
           docker push "${IMAGE}:${GITHUB_RUN_ID}"
+
+        working-directory: src/RestWithASPNET10Erudio
