@@ -71,7 +71,7 @@ namespace RestWithASPNET10Erudio.Services.Impl
         }
 
         public PagedSearchDTO<PersonDTO> FindWithPagedSearch(
-            string name,
+            string? name,
             string sortDirection,
             int pageSize,
             int page)
@@ -113,7 +113,7 @@ namespace RestWithASPNET10Erudio.Services.Impl
             int pageSize,
             string sortDirection,
             string acceptHeader,
-            string name)
+            string? name)
         {
             _logger.LogInformation(
                 "Exporting page: {page}, {pageSize}, {sortDirection}, {acceptHeader}, {name}",

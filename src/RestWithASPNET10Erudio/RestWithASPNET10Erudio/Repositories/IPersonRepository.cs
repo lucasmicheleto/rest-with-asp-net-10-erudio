@@ -8,7 +8,7 @@ namespace RestWithASPNET10Erudio.Repositories
         List<Person> FindByName(string firstName, string lastName);
 
         PagedSearch<Person> FindWithPagedSearch(
-            string name,
+            string? name,
             string sortDirection,
             int pageSize,
             int page

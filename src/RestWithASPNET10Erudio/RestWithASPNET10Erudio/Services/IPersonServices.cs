@@ -22,7 +22,7 @@ namespace RestWithASPNET10Erudio.Services
         List<PersonDTO> FindByName(string firstName, string lastName);
 
         PagedSearchDTO<PersonDTO> FindWithPagedSearch(
-            string name,
+            string? name,
             string sortDirection,
             int pageSize,
             int page
@@ -35,6 +35,6 @@ namespace RestWithASPNET10Erudio.Services
             int pageSize,
             string sortDirection,
             string acceptHeader,
-            string name);
+            string? name);
     }
 }

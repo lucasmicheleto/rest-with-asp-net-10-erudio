@@ -28,7 +28,7 @@ namespace RestWithASPNET10Erudio.Controllers.V1
         [ProducesResponseType(400)]
         [ProducesResponseType(401)]
         public IActionResult Get(
-            [FromQuery] string name,
+            [FromQuery] string? name,
             string sortDirection,
             int pageSize,
             int page
