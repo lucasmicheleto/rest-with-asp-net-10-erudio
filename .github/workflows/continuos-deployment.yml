@@ -14,97 +14,131 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository Code
-        uses: actions/checkout@v4
+    - name: Checkout Repository Code
+      uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: "10.0.x"
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: "10.0.x"
 
-      - name: Login to DockerHub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
+    - name: Login to DockerHub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
 
-      - name: Start SQL Server
-        run: |
-          docker run -d \
-            --name sqlserver_test \
-            -e ACCEPT_EULA=Y \
-            -e MSSQL_SA_PASSWORD="${{ secrets.SQL_SA_PASSWORD }}" \
-            -p 1433:1433 \
-            mcr.microsoft.com/mssql/server:2022-latest
+    - name: Start SQL Server
+      run: |
+        docker run -d \
+          --name sqlserver_test \
+          -e ACCEPT_EULA=Y \
+          -e MSSQL_SA_PASSWORD="${{ secrets.SQL_SA_PASSWORD }}" \
+          -p 1433:1433 \
+          mcr.microsoft.com/mssql/server:2022-latest
 
-      - name: Show Container Status
-        run: |
-          echo "=== Containers ==="
-          docker ps -a
+    - name: Show Initial Container Status
+      run: |
+        echo "=== Docker Containers ==="
+        docker ps -a
 
-          echo ""
-          echo "=== Initial SQL Server Logs ==="
-          docker logs sqlserver_test
+        echo ""
+        echo "=== SQL Server Logs ==="
+        docker logs sqlserver_test
 
-      - name: Wait for SQL Server Startup
-        run: |
-          echo "Waiting for SQL Server..."
+    - name: Locate sqlcmd
+      run: |
+        echo "=== Locating sqlcmd ==="
+        docker exec sqlserver_test find /opt -name sqlcmd 2>/dev/null || true
 
-          timeout 300s bash -c '
-            until docker logs sqlserver_test 2>&1 | grep -q "SQL Server is now ready for client connections"
-            do
-              echo "SQL Server not ready yet..."
-              sleep 5
-            done
-          '
+    - name: Wait for SQL Server
+      run: |
+        echo "Waiting for SQL Server to accept connections..."
 
-      - name: Locate sqlcmd
-        run: |
-          echo "Locating sqlcmd..."
+        for i in {1..60}; do
 
-          docker exec sqlserver_test bash -c "
-            find /opt -name sqlcmd 2>/dev/null
-          "
+          if docker exec sqlserver_test bash -c '
+            if [ -f /opt/mssql-tools18/bin/sqlcmd ]; then
+              SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+            elif [ -f /opt/mssql-tools/bin/sqlcmd ]; then
+              SQLCMD=/opt/mssql-tools/bin/sqlcmd
+            else
+              exit 1
+            fi
 
-      - name: Test Database Connection
-        run: |
-          docker exec sqlserver_test \
-            /opt/mssql-tools18/bin/sqlcmd \
+            $SQLCMD \
+              -S localhost \
+              -U sa \
+              -P "'"${{ secrets.SQL_SA_PASSWORD }}"'" \
+              -Q "SELECT 1" \
+              -C
+          ' >/dev/null 2>&1; then
+
+            echo "SQL Server is ready!"
+            exit 0
+          fi
+
+          echo "Attempt $i/60..."
+          sleep 5
+        done
+
+        echo "SQL Server failed to become ready."
+        docker logs sqlserver_test
+        exit 1
+
+    - name: Test Database Connection
+      run: |
+        docker exec sqlserver_test bash -c '
+          if [ -f /opt/mssql-tools18/bin/sqlcmd ]; then
+            SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+          else
+            SQLCMD=/opt/mssql-tools/bin/sqlcmd
+          fi
+
+          $SQLCMD \
             -S localhost \
             -U sa \
-            -P "${{ secrets.SQL_SA_PASSWORD }}" \
+            -P "'"${{ secrets.SQL_SA_PASSWORD }}"'" \
             -Q "SELECT @@VERSION" \
             -C
+        '
 
-      - name: Create SQL Server Database
-        run: |
-          docker exec sqlserver_test \
-            /opt/mssql-tools18/bin/sqlcmd \
+    - name: Create SQL Server Database
+      run: |
+        docker exec sqlserver_test bash -c '
+          if [ -f /opt/mssql-tools18/bin/sqlcmd ]; then
+            SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+          else
+            SQLCMD=/opt/mssql-tools/bin/sqlcmd
+          fi
+
+          $SQLCMD \
             -S localhost \
             -U sa \
-            -P "${{ secrets.SQL_SA_PASSWORD }}" \
-            -Q "IF DB_ID('asp_net_10_erudio') IS NULL CREATE DATABASE [asp_net_10_erudio]" \
+            -P "'"${{ secrets.SQL_SA_PASSWORD }}"'" \
+            -Q "IF DB_ID(''asp_net_10_erudio'') IS NULL CREATE DATABASE [asp_net_10_erudio]" \
             -C
+        '
 
-      - name: Restore Dependencies
-        run: dotnet restore
+    - name: Restore Dependencies
+      run: dotnet restore
 
-      - name: Build Solution
-        run: dotnet build --configuration Release --no-restore
+    - name: Build Solution
+      run: dotnet build --configuration Release --no-restore
 
-      - name: Run Tests
-        run: dotnet test --configuration Release --no-build
+    - name: Run Tests
+      run: dotnet test --configuration Release --no-build
 
-      - name: Show Logs On Failure
-        if: failure()
-        run: |
-          echo "=== Docker PS ==="
-          docker ps -a
+    - name: Show Logs On Failure
+      if: failure()
+      run: |
+        echo "=== Docker PS ==="
+        docker ps -a
 
-          echo ""
-          echo "=== SQL Server Logs ==="
-          docker logs sqlserver_test || true
+        echo ""
+        echo "=== SQL Server Logs ==="
+        docker logs sqlserver_test || true
 
-          echo ""
-          echo "=== Container Inspection ==="
-          docker inspect sqlserver_test || true
+        echo ""
+        echo "=== SQL Server Inspection ==="
+        docker inspect sqlserver_test || true
