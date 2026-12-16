@@ -142,12 +142,25 @@ jobs:
         working-directory: src/RestWithASPNET10Erudio
 
       - name: Docker Compose Build
-        run: docker compose build
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+        run: |
+          docker compose build
+
+          echo "=== Available Docker Images ==="
+          docker images
         working-directory: src/RestWithASPNET10Erudio
     
       - name: Push to Docker Hub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
         run: |
-          docker tag ${{secrets.DOCKER_USERNAME}}/rest-with-asp-net-10-erudio:latest ${{secrets.DOCKER_USERNAME}}/rest-with-asp-net-10-erudio:${{github.run_id}}
+          IMAGE="${DOCKER_USERNAME}/rest-with-asp-net-10-erudio"
 
-          docker push ${{secrets.DOCKER_USERNAME}}/rest-with-asp-net-10-erudio:latest
-          docker push ${{secrets.DOCKER_USERNAME}}/rest-with-asp-net-10-erudio:${{github.run_id}}
+          docker image inspect "${IMAGE}:latest" >/dev/null
+
+          docker tag "${IMAGE}:latest" "${IMAGE}:${GITHUB_RUN_ID}"
+
+          docker push "${IMAGE}:latest"
+          docker push "${IMAGE}:${GITHUB_RUN_ID}"
