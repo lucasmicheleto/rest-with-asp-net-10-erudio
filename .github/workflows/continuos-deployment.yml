@@ -121,14 +121,21 @@ jobs:
         '
 
     - name: Restore Dependencies
-      run: dotnet restore
-
-    - name: Build Solution
-      run: dotnet build --configuration Release --no-restore
-
-    - name: Run Tests
-      run: dotnet test --configuration Release --no-build
-
+      run: dotnet restore RestWithASPNET10Erudio.sln
+      working-directory: src/RestWithASPNET10Erudio
+    
+    - name: Build ASP.NET 10 App
+      run: dotnet build RestWithASPNET10Erudio.sln --configuration Release --no-restore
+      working-directory: src/RestWithASPNET10Erudio
+    
+    - name: Test ASP.NET 10 App
+      run: dotnet test RestWithASPNET10Erudio.sln --configuration Release --no-build --logger "console;verbosity=detailed"  
+      working-directory: src/RestWithASPNET10Erudio
+    
+    - name: Docker Compose Build
+      run: docker compose build
+      working-directory: src/RestWithASPNET10Erudio
+    
     - name: Show Logs On Failure
       if: failure()
       run: |
