@@ -9,9 +9,10 @@ public class SqlServerFixture : IAsyncLifetime
     public Task InitializeAsync()
     {
         ConnectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__SQLConnection")
+            Environment.GetEnvironmentVariable(
+                "MSSQLServerSQLConnection__MSSQLServerSQLConnectionString")
             ?? throw new InvalidOperationException(
-                "ConnectionStrings__SQLConnection was not found.");
+                "MSSQLServerSQLConnectionString was not found.");
 
         EvolveConfig.ExecuteMigrations(ConnectionString);
 

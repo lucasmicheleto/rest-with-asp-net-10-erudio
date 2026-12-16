@@ -29,20 +29,21 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools
                     reloadOnChange: false);
 
                 var pipelineConnectionString =
-                    Environment.GetEnvironmentVariable("ConnectionStrings__SQLConnection");
+                    Environment.GetEnvironmentVariable(
+                        "MSSQLServerSQLConnection__MSSQLServerSQLConnectionString");
 
                 if (!string.IsNullOrWhiteSpace(pipelineConnectionString))
                 {
                     config.AddInMemoryCollection(
                     [
                         new KeyValuePair<string, string?>(
-                            "ConnectionStrings:SQLConnection",
+                            "MSSQLServerSQLConnection:MSSQLServerSQLConnectionString",
                             pipelineConnectionString)
                     ]);
                 }
             });
 
-            builder.ConfigureServices(services =>
+            builder.ConfigureServices((context, services) =>
             {
                 var descriptor = services.SingleOrDefault(
                     d => d.ServiceType ==
@@ -53,15 +54,9 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools
                     services.Remove(descriptor);
                 }
 
-                var serviceProvider = services.BuildServiceProvider();
-
-                using var scope = serviceProvider.CreateScope();
-
-                var configuration =
-                    scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
                 var connectionString =
-                    configuration.GetConnectionString("SQLConnection");
+                    context.Configuration[
+                        "MSSQLServerSQLConnection:MSSQLServerSQLConnectionString"];
 
                 ArgumentException.ThrowIfNullOrWhiteSpace(
                     connectionString,

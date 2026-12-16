@@ -113,7 +113,16 @@ jobs:
 
       - name: Test ASP.NET 10 App
         env:
-          ConnectionStrings__SQLConnection: "Server=localhost,1433;Database=asp_net_10_erudio;User Id=sa;Password=${{ secrets.SQL_SA_PASSWORD }};TrustServerCertificate=True;Encrypt=False"
+          MSSQLServerSQLConnection__MSSQLServerSQLConnectionString: >-
+            Data Source=localhost,1433;
+            Persist Security Info=True;
+            User ID=sa;
+            Password=${{ secrets.SQL_SA_PASSWORD }};
+            Pooling=False;
+            MultipleActiveResultSets=False;
+            Encrypt=True;
+            TrustServerCertificate=True;
+            Initial Catalog=asp_net_10_erudio;
         run: |
           dotnet test RestWithASPNET10Erudio.sln \
             --configuration Release \
