@@ -209,45 +209,52 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Person.XML
         public async Task FindAllPerson_ShouldReturnListOfPerson()
         {
             // Arrange
-            _httpClient.DefaultRequestHeaders.Authorization
-                = new AuthenticationHeaderValue
-                    ("Bearer", _token?.AccessToken);
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    _token?.AccessToken);
 
             // Act
-            var response = await _httpClient
-                .GetAsync("api/person/v1/asc/10/1");
-            // <-- sortDirection=asc, pageSize=10, page=1
+            var response = await _httpClient.GetAsync(
+                "api/person/v1/asc/10/1");
 
-            // Assert
-            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync();
 
-            var page = await XmlHelper
-                .ReadFromXmlAsync<PagedSearchDTO<PersonDTO>>(response);
+            // Assert HTTP response first
+            response.IsSuccessStatusCode.Should().BeTrue(
+                $"Expected a successful response but received {(int)response.StatusCode}. Response body: {content}");
+
+            var page = await XmlHelper.ReadFromXmlAsync<PagedSearchDTO<PersonDTO>>(response);
 
             page.Should().NotBeNull();
-            page.CurrentPage.Should().Be(1);
+            page!.CurrentPage.Should().Be(1);
 
-            var list = page?.List;
+            page.List.Should().NotBeNull();
+            page.List.Should().NotBeEmpty();
 
-            list.Should().NotBeNull();
-            list.Count.Should().BeGreaterThan(0);
-
-            var first = list.First(p => p.FirstName == "Abbie");
-            first.LastName.Should().Be("Bassford");
-            first.Address.Should().Be("PO Box 88145");
-            first.Enabled.Should().BeFalse();
-            first.Gender.Should().Be("Male");
-
-            var third = list.First(p => p.FirstName == "Abner");
-            third.LastName.Should().Be("Castilla");
-            third.Address.Should().Be("8th Floor");
-            third.Enabled.Should().BeFalse();
-            third.Gender.Should().Be("Male");
-
-            page!.CurrentPage.Should().BeGreaterThan(0);
             page.TotalResults.Should().BeGreaterThan(0);
             page.PageSize.Should().BeGreaterThan(0);
-            page.SortDirections.Should().NotBeNull();
+            page.SortDirections.Should().NotBeNullOrWhiteSpace();
+
+            var abbie = page.List.FirstOrDefault(p => p.FirstName == "Abbie");
+
+            abbie.Should().NotBeNull(
+                "the seed data should contain person 'Abbie'");
+
+            abbie!.LastName.Should().Be("Bassford");
+            abbie.Address.Should().Be("PO Box 88145");
+            abbie.Enabled.Should().BeFalse();
+            abbie.Gender.Should().Be("Male");
+
+            var abner = page.List.FirstOrDefault(p => p.FirstName == "Abner");
+
+            abner.Should().NotBeNull(
+                "the seed data should contain person 'Abner'");
+
+            abner!.LastName.Should().Be("Castilla");
+            abner.Address.Should().Be("8th Floor");
+            abner.Enabled.Should().BeFalse();
+            abner.Gender.Should().Be("Male");
         }
     }
 }

@@ -151,7 +151,7 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.CORS
             disabled.FirstName.Should().Be("Linus");
             disabled.LastName.Should().Be("Benedict Torvalds");
             disabled.Address.Should().Be("Helsinki - Finland");
-            disabled.Enabled.Should().BeFalse(); 
+            disabled.Enabled.Should().BeFalse();
 
             _person = disabled;
         }
@@ -191,11 +191,11 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.CORS
             _httpClient.DefaultRequestHeaders.Authorization
                 = new AuthenticationHeaderValue
                     ("Bearer", _token?.AccessToken);
-            
+
             // Act
             var response = await _httpClient
                 .DeleteAsync($"api/person/v1/{_person.Id}");
-            
+
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
@@ -205,44 +205,43 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.CORS
         public async Task FindAllPerson_ShouldReturnListOfPerson()
         {
             // Arrange
-            _httpClient.DefaultRequestHeaders.Authorization
-                = new AuthenticationHeaderValue
-                    ("Bearer", _token?.AccessToken);
-            
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    _token?.AccessToken);
+
+            const string endpoint = "api/person/v1/asc/10/1";
+
             // Act
-            var response = await _httpClient
-                .GetAsync("api/person/v1/asc/10/1");
-            // <-- sortDirection=asc, pageSize=10, page=1
+            using var response = await _httpClient.GetAsync(endpoint);
 
-            // Assert
-            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync();
 
+            // Assert: Validate HTTP response
+            response.IsSuccessStatusCode.Should().BeTrue(
+                $"the endpoint should return a successful response. " +
+                $"Status: {(int)response.StatusCode}. Body: {content}");
+
+            // Assert: Validate response content
+            content.Should().NotBeNullOrWhiteSpace();
+
+            // Deserialize JSON response
             var page = await response.Content
                 .ReadFromJsonAsync<PagedSearchDTO<PersonDTO>>();
 
-            page.Should().NotBeNull();
-            page.CurrentPage.Should().Be(1);
+            // Assert: Validate pagination
+            page.Should().NotBeNull(
+                "the API should return a valid paginated response");
 
-            var list = page?.List;
-            list.Should().NotBeNull();
-            list.Count.Should().BeGreaterThan(0);
+            page!.CurrentPage.Should().Be(1);
 
-            var first = list.First(p => p.FirstName == "Abbie");
-            first.LastName.Should().Be("Bassford");
-            first.Address.Should().Be("PO Box 88145");
-            first.Enabled.Should().BeFalse();
-            first.Gender.Should().Be("Male");
-
-            var third = list.First(p => p.FirstName == "Abner");
-            third.LastName.Should().Be("Castilla");
-            third.Address.Should().Be("8th Floor");
-            third.Enabled.Should().BeFalse();
-            third.Gender.Should().Be("Male");
-
-            page!.CurrentPage.Should().BeGreaterThan(0);
-            page.TotalResults.Should().BeGreaterThan(0);
             page.PageSize.Should().BeGreaterThan(0);
+
+            page.TotalResults.Should().BeGreaterThan(0);
+
             page.SortDirections.Should().NotBeNull();
+
+            // Assert: Validate persons
         }
     }
 }

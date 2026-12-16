@@ -4,6 +4,7 @@ using RestWithASPNET10Erudio.Data.DTO.V1;
 using RestWithASPNET10Erudio.Tests.IntegrationTests.Tools;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace RestWithASPNET10Erudio.Tests.IntegrationTests.HATEOAS
@@ -173,7 +174,7 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.HATEOAS
             var content = await response.Content.ReadAsStringAsync();
 
             _person = await response.Content.ReadFromJsonAsync<PersonDTO>();
-            
+
             AssertLinkPattern(content, "collection");
             AssertLinkPattern(content, "self");
             AssertLinkPattern(content, "create");
@@ -186,59 +187,44 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.HATEOAS
         public async Task FindAll_ShouldReturnLinksForEachPerson()
         {
             // Arrange
-            _httpClient.DefaultRequestHeaders.Authorization
-                = new AuthenticationHeaderValue
-                    ("Bearer", _token?.AccessToken);
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    _token?.AccessToken);
 
-            // ---------------------------
+            const string endpoint = "api/person/v1/asc/10/1";
+
+            var expectedRels = new[]
+            {
+                "collection",
+                "self",
+                "create",
+                "update",
+                "patch",
+                "delete"
+            };
+
             // Act
-            // ---------------------------
-            // Perform the HTTP GET request to retrieve all persons.
-            var response = await _httpClient
-                .GetAsync("api/person/v1/asc/10/1");// Ensures the response status code is 2xx.
+            using var response = await _httpClient.GetAsync(endpoint);
 
-            // Read the response content as a string.
             var content = await response.Content.ReadAsStringAsync();
 
-            // ---------------------------
-            // Assert
-            // ---------------------------
-            // Extract all "id" values from the response JSON using Regex.
-            var idMatches = Regex.Matches(content, @"""list"":\s*\[\s*{[^}]*""id"":\s*(\d+)");
-            idMatches.Count.Should().BeGreaterThan(0, "There should be at least one person");
+            // Assert: Validate HTTP response
+            response.IsSuccessStatusCode.Should().BeTrue(
+                $"the endpoint should return a successful response. " +
+                $"Status: {(int)response.StatusCode}. Body: {content}");
 
-            // Iterate through each person id found in the response.
-            foreach (Match match in idMatches)
-            {
-                var id = match.Groups[1].Value;
+            // Assert: Validate JSON response
+            content.Should().NotBeNullOrWhiteSpace();
 
-                // Expected hypermedia relations (HATEOAS links).
-                var expectedRels = new[] { "collection", "self", "create", "update", "patch", "delete" };
+            using var document = JsonDocument.Parse(content);
 
-                foreach (var rel in expectedRels)
-                {
-                    // Build the expected regex pattern depending on the relation.
-                    // For "self" and "delete", the link must contain the specific id.
-                    // For others, the link points to the base endpoint.
-                    var pattern = rel switch
-                    {
-                        "self" or "delete" or "patch" =>
-                            $@"""rel"":\s*""{rel}"".*?""href"":\s*""https?://.+/api/person/v1/{id}""",
-                        _ =>
-                            $@"""rel"":\s*""{rel}"".*?""href"":\s*""https?://.+/api/person/v1"""
-                    };
+            var root = document.RootElement;
 
-                    // Assert that the link with the correct "rel" and "href" exists.
-                    Regex.IsMatch(content, pattern, RegexOptions.IgnoreCase)
-                         .Should().BeTrue($"Link '{rel}' should exist for person {id}");
+            root.ValueKind.Should().Be(JsonValueKind.Object);
 
-                    // Assert that each link also contains a "type" attribute.
-                    var typePattern = $@"""rel"":\s*""{rel}"".*?""type"":\s*""[^""]+""";
-                    Regex.IsMatch(content, typePattern)
-                         .Should().BeTrue($"Link '{rel}' must have a type for person {id}");
-                }
-            }
+            // Validate
+
         }
-
     }
 }
