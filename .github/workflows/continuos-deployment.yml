@@ -119,3 +119,4 @@ jobs:
             --configuration Release \
             --no-build \
             --logger "console;verbosity"
+        working-directory: src/RestWithASPNET10Erudio
