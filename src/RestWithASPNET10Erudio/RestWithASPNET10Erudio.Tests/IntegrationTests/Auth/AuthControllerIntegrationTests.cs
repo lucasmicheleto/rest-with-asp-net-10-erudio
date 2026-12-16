@@ -19,8 +19,7 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Auth
 
         public AuthControllerIntegrationTests(SqlServerFixture sqlFixture)
         {
-            var factory = new CustomWebApplicationFactory<Program>(
-                sqlFixture.ConnectionString);
+            var factory = new CustomWebApplicationFactory<Program>();
 
             _httpClient = factory.CreateClient(
                 new WebApplicationFactoryClientOptions

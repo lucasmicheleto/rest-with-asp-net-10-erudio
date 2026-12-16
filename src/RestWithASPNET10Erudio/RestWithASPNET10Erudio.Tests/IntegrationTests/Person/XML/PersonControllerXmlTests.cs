@@ -20,8 +20,7 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Person.XML
 
         public PersonControllerXmlTests(SqlServerFixture sqlFixture)
         {
-            var factory = new CustomWebApplicationFactory<Program>(
-                sqlFixture.ConnectionString);
+            var factory = new CustomWebApplicationFactory<Program>();
 
             _httpClient = factory.CreateClient(
                 new WebApplicationFactoryClientOptions

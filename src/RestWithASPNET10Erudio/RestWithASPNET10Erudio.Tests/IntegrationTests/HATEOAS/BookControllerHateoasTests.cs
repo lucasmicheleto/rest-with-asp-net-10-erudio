@@ -20,7 +20,7 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.HATEOAS
 
         public BookControllerHateoasTests(SqlServerFixture sqlFixture)
         {
-            var factory = new CustomWebApplicationFactory<Program>(sqlFixture.ConnectionString);
+            var factory = new CustomWebApplicationFactory<Program>();
             _httpClient = factory.CreateClient(new WebApplicationFactoryClientOptions
             {
                 BaseAddress = new Uri("http://localhost")
