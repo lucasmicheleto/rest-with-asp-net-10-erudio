@@ -1,30 +1,25 @@
 ﻿using RestWithASPNET10Erudio.Configurations;
-using Testcontainers.MsSql;
 
-namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools
+namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools;
+
+public class SqlServerFixture : IAsyncLifetime
 {
-    public class SqlServerFixture : IAsyncLifetime
+    public string ConnectionString { get; private set; } = string.Empty;
+
+    public Task InitializeAsync()
     {
-        public MsSqlContainer Container { get; }
+        ConnectionString =
+            Environment.GetEnvironmentVariable("ConnectionStrings__SQLConnection")
+            ?? throw new InvalidOperationException(
+                "ConnectionStrings__SQLConnection was not found.");
 
-        public string ConnectionString => Container.GetConnectionString();
+        EvolveConfig.ExecuteMigrations(ConnectionString);
 
-        public SqlServerFixture()
-        {
-            Container = new MsSqlBuilder()
-                .WithPassword("@Admin123$")
-                .Build();
-        }
-        public async Task InitializeAsync()
-        {
-            await Container.StartAsync();
-            EvolveConfig.ExecuteMigrations(ConnectionString);
-        }
+        return Task.CompletedTask;
+    }
 
-        public async Task DisposeAsync()
-        {
-            await Container.DisposeAsync();
-        }
-
+    public Task DisposeAsync()
+    {
+        return Task.CompletedTask;
     }
 }

@@ -9,17 +9,10 @@ using System.Reflection;
 namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools
 {
     public class CustomWebApplicationFactory<TProgram>
-        : WebApplicationFactory<TProgram> where TProgram : class
+        : WebApplicationFactory<TProgram>
+        where TProgram : class
     {
-        private readonly string _connectionString;
-
-        public CustomWebApplicationFactory(string connectionString)
-        {
-            _connectionString = connectionString;
-        }
-
-        protected override void ConfigureWebHost(
-            IWebHostBuilder builder)
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.ConfigureAppConfiguration((context, config) =>
             {
@@ -27,22 +20,55 @@ namespace RestWithASPNET10Erudio.Tests.IntegrationTests.Tools
                     Path.GetDirectoryName(
                         Assembly.GetExecutingAssembly().Location)!,
                     "appsettings.Test.json");
-                
+
                 config.Sources.Clear();
+
                 config.AddJsonFile(
                     testConfigPath,
                     optional: false,
-                    reloadOnChange: true);
+                    reloadOnChange: false);
+
+                var pipelineConnectionString =
+                    Environment.GetEnvironmentVariable("ConnectionStrings__SQLConnection");
+
+                if (!string.IsNullOrWhiteSpace(pipelineConnectionString))
+                {
+                    config.AddInMemoryCollection(
+                    [
+                        new KeyValuePair<string, string?>(
+                            "ConnectionStrings:SQLConnection",
+                            pipelineConnectionString)
+                    ]);
+                }
             });
+
             builder.ConfigureServices(services =>
             {
                 var descriptor = services.SingleOrDefault(
                     d => d.ServiceType ==
-                        typeof(DbContextOptions<MSSQLContext>));
+                         typeof(DbContextOptions<MSSQLContext>));
+
                 if (descriptor != null)
+                {
                     services.Remove(descriptor);
+                }
+
+                var serviceProvider = services.BuildServiceProvider();
+
+                using var scope = serviceProvider.CreateScope();
+
+                var configuration =
+                    scope.ServiceProvider.GetRequiredService<IConfiguration>();
+
+                var connectionString =
+                    configuration.GetConnectionString("SQLConnection");
+
+                ArgumentException.ThrowIfNullOrWhiteSpace(
+                    connectionString,
+                    nameof(connectionString));
+
                 services.AddDbContext<MSSQLContext>(options =>
-                    options.UseSqlServer(_connectionString));
+                    options.UseSqlServer(connectionString));
             });
         }
     }
